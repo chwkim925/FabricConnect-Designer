@@ -1,0 +1,28 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <rect width="100" height="100" rx="12" fill="#6B46C1"/>
+  <g transform="translate(50, 50)">
+    <!-- 십자가 별 모양 -->
+    <!-- 세로 막대 -->
+    <rect x="-8" y="-28" width="16" height="56" fill="white"/>
+    <!-- 가로 막대 -->
+    <rect x="-28" y="-8" width="56" height="16" fill="white"/>
+    <!-- 대각선 삼각형 1 (오른쪽 위) -->
+    <polygon points="20,-20 28,-12 12,-28" fill="white"/>
+    <!-- 대각선 삼각형 2 (오른쪽 아래) -->
+    <polygon points="20,20 28,12 12,28" fill="white"/>
+    <!-- 대각선 삼각형 3 (왼쪽 위) -->
+    <polygon points="-20,-20 -28,-12 -12,-28" fill="white"/>
+    <!-- 대각선 삼각형 4 (왼쪽 아래) -->
+    <polygon points="-20,20 -28,12 -12,28" fill="white"/>
+  </g>
+  <!-- 아래 체스판 패턴 -->
+  <g transform="translate(50, 65)">
+    <!-- 2x3 격자 -->
+    <rect x="-16" y="0" width="8" height="8" fill="white"/>
+    <rect x="0" y="0" width="8" height="8" fill="white"/>
+    <rect x="8" y="0" width="8" height="8" fill="white"/>
+    <rect x="-16" y="8" width="8" height="8" fill="white"/>
+    <rect x="0" y="8" width="8" height="8" fill="white"/>
+    <rect x="8" y="8" width="8" height="8" fill="white"/>
+  </g>
+</svg>

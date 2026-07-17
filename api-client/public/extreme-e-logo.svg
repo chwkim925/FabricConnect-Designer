@@ -1,0 +1,25 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+  <defs>
+    <style>
+      .e-logo { fill: #6B2E8E; }
+    </style>
+  </defs>
+
+  <!-- Background circle -->
+  <circle cx="100" cy="100" r="95" fill="white" stroke="#6B2E8E" stroke-width="2"/>
+
+  <!-- E Logo Shape -->
+  <g class="e-logo" transform="translate(30, 40) scale(1.2)">
+    <!-- Top part of E -->
+    <rect x="0" y="0" width="90" height="35" rx="4"/>
+    <rect x="0" y="8" width="50" height="20" fill="white"/>
+
+    <!-- Middle part of E -->
+    <rect x="0" y="45" width="75" height="28" rx="3"/>
+    <rect x="8" y="50" width="40" height="18" fill="white"/>
+
+    <!-- Bottom part of E -->
+    <rect x="0" y="85" width="90" height="35" rx="4"/>
+    <rect x="0" y="93" width="50" height="20" fill="white"/>
+  </g>
+</svg>

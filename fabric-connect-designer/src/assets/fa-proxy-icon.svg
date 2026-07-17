@@ -1,0 +1,12 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <rect width="100" height="100" rx="12" fill="#6B46C1"/>
+  <g transform="translate(50, 50)">
+    <!-- 외곽 직사각형 -->
+    <rect x="-35" y="-15" width="70" height="30" fill="none" stroke="white" stroke-width="3" rx="2"/>
+    <!-- 좌측 대시라인 -->
+    <line x1="-30" y1="0" x2="-15" y2="0" stroke="white" stroke-width="2" stroke-dasharray="3,3"/>
+    <line x1="-10" y1="0" x2="5" y2="0" stroke="white" stroke-width="2" stroke-dasharray="3,3"/>
+    <!-- 우측 박스 -->
+    <rect x="10" y="-8" width="20" height="16" fill="none" stroke="white" stroke-width="2" rx="1"/>
+  </g>
+</svg>

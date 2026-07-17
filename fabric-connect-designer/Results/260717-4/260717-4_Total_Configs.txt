@@ -1,0 +1,1014 @@
+
+================== Backbone Switch (BCB) (Samsung-BB1) ==================
+enable
+config terminal
+
+# === STAGE 1: Initialization ===
+no router isis enable
+y
+vlan members remove 1 1/1-1/24
+
+interface gigabitEthernet 1/1-1/24
+ no shutdown
+ no auto-sense enable
+ no spanning-tree mstp force-port-state enable
+y
+exit
+# === STAGE 2: Basic Configuration ===
+prompt Samsung-BB1
+mgmt oob
+ ip address 10.120.41.16/24
+ ip route 0.0.0.0/0 next-hop 10.120.41.254
+ enable
+ exit
+mgmt clip
+ ip address 192.168.100.1/32
+ enable
+ force-topology-ip
+ exit
+interface loopback 1
+ ip address 192.168.200.1/32
+ exit
+
+# === STAGE 3: MLT Configuration ===
+interface gigabitEthernet 1/3-1/4
+ no shutdown
+ encapsulation dot1q
+ lacp key 11 aggregation enable
+ lacp enable
+exit
+
+mlt 11 enable
+
+# === STAGE 4: SPBM Configuration ===
+spbm
+router isis
+ system-id 00bb.0000.0001
+ manual-area 49.0000
+ ip-source-address 192.168.200.1
+ spbm 1
+ spbm 1 nick-name 0.01.01
+ spbm 1 b-vid 4051-4052 primary 4051
+ spbm 1 ip enable
+ redistribute direct
+ redistribute direct enable
+ exit
+isis apply redistribute direct
+vlan create 4051 name "B-VLAN-1" type spbm-bvlan
+vlan create 4052 name "B-VLAN-2" type spbm-bvlan
+
+# === STAGE 5: ISIS Interface Enable ===
+interface gigabitEthernet 1/1
+ no shutdown
+ encapsulation dot1q
+ exit
+interface mlt 11
+ no shutdown
+ isis
+ isis spbm 1
+ isis enable
+ exit
+interface gigabitEthernet 1/2
+ no shutdown
+ encapsulation dot1q
+ isis
+ isis spbm 1
+ isis enable
+ exit
+# === STAGE 6: VIST/SMLT Configuration ===
+vlan create 4000 name "VIST-VLAN" type port-mstprstp 0
+vlan i-sid 4000 10014000
+
+interface vlan 4000
+ ip address 30.1.1.1 255.255.255.252
+ exit
+
+virtual-ist peer-ip 30.1.1.2 vlan 4000
+
+router isis
+ spbm 1 smlt-virtual-bmac 00:bb:00:00:01:ff
+ spbm 1 smlt-peer-system-id 00bb.0000.0200
+ exit
+
+router isis enable
+
+# === STAGE 7: SMLT Configuration ===
+mlt 10 enable
+
+interface mlt 10
+ no shutdown
+ smlt
+ isis
+ isis spbm 1
+ isis enable
+ lacp enable key 10
+ exit
+
+interface gigabitEthernet 1/1
+ encapsulation dot1q
+ no shutdown
+ lacp key 10 aggregation enable timeout-time short
+ lacp enable
+ exit
+
+lacp smlt-sys-id 00:bb:00:00:01:ff
+lacp enable
+
+# === STAGE 9: VRF Configuration ===
+ip vrf a-net vrfid 100
+
+router vrf a-net
+ ipvpn
+ i-sid 30100
+ ipvpn enable
+ isis redistribute direct
+ isis redistribute direct enable
+ exit
+
+isis apply redistribute direct vrf a-net
+
+ip vrf b-net vrfid 200
+
+router vrf b-net
+ ipvpn
+ i-sid 30200
+ ipvpn enable
+ isis redistribute direct
+ isis redistribute direct enable
+ exit
+
+isis apply redistribute direct vrf b-net
+
+# === STAGE 10: Route Suppression ===
+ip prefix-list "IST" 30.1.1.1/30
+
+route-map "suppressIST" 1
+ no permit
+ enable
+ match network "IST"
+exit
+
+route-map "suppressIST" 2
+ enable
+exit
+
+router isis
+ redistribute direct route-map "suppressIST"
+exit
+
+isis apply redistribute direct
+
+# === STAGE 11: Service Network VLAN/Interface Configuration ===
+vlan create 254 name "VLAN-254" type port-mstprstp 0
+vlan i-sid 254 20254
+vlan create 111 name "VLAN-111" type port-mstprstp 0
+vlan i-sid 111 20111
+vlan create 112 name "VLAN-112" type port-mstprstp 0
+vlan i-sid 112 20112
+vlan create 211 name "VLAN-211" type port-mstprstp 0
+vlan i-sid 211 20211
+vlan create 212 name "VLAN-212" type port-mstprstp 0
+vlan i-sid 212 20212
+interface vlan 254
+ ip address 192.168.254.2/24
+ ip dhcp-relay
+ ip vrrp version 3
+ ip vrrp address 254 192.168.254.1
+ ip vrrp 254 backup-master enable
+ ip vrrp 254 holddown-timer 60
+ ip vrrp 254 priority 200
+ ip vrrp 254 enable
+ exit
+interface vlan 111
+ vrf a-net
+ ip address 192.168.111.2/24
+ ip dhcp-relay
+ ip vrrp version 3
+ ip vrrp address 111 192.168.111.1
+ ip vrrp 111 backup-master enable
+ ip vrrp 111 holddown-timer 60
+ ip vrrp 111 priority 200
+ ip vrrp 111 enable
+ exit
+interface vlan 112
+ vrf a-net
+ ip address 192.168.112.2/24
+ ip dhcp-relay
+ ip vrrp version 3
+ ip vrrp address 112 192.168.112.1
+ ip vrrp 112 backup-master enable
+ ip vrrp 112 holddown-timer 60
+ ip vrrp 112 priority 200
+ ip vrrp 112 enable
+ exit
+interface vlan 211
+ vrf b-net
+ ip address 192.168.211.2/24
+ ip dhcp-relay
+ ip vrrp version 3
+ ip vrrp address 211 192.168.211.1
+ ip vrrp 211 backup-master enable
+ ip vrrp 211 holddown-timer 60
+ ip vrrp 211 priority 200
+ ip vrrp 211 enable
+ exit
+interface vlan 212
+ vrf b-net
+ ip address 192.168.212.2/24
+ ip dhcp-relay
+ ip vrrp version 3
+ ip vrrp address 212 192.168.212.1
+ ip vrrp 212 backup-master enable
+ ip vrrp 212 holddown-timer 60
+ ip vrrp 212 priority 200
+ ip vrrp 212 enable
+ exit
+
+# === STAGE 12: Uplink Interface Configuration ===
+vlan create 255 name "GRT-uplink" type port-mstprstp 0
+vlan i-sid 255 20255
+vlan mlt 255 10
+vlan members 255 1/1 portmember
+
+interface vlan 255
+ ip address 192.168.255.2 255.255.255.0
+ ip vrrp version 3
+ ip vrrp address 255 192.168.255.1
+ ip vrrp 255 backup-master enable
+ ip vrrp 255 holddown-timer 60
+ ip vrrp 255 priority 200
+ ip vrrp 255 enable
+ exit
+
+vlan create 134 name "A-NET-uplink" type port-mstprstp 0
+vlan i-sid 134 20134
+vlan mlt 134 10
+vlan members 134 1/1 portmember
+
+interface vlan 134
+ vrf a-net
+ ip address 192.168.134.2 255.255.255.0
+ ip vrrp version 3
+ ip vrrp address 134 192.168.134.1
+ ip vrrp 134 backup-master enable
+ ip vrrp 134 holddown-timer 60
+ ip vrrp 134 priority 200
+ ip vrrp 134 enable
+ exit
+
+vlan create 234 name "B-NET-uplink" type port-mstprstp 0
+vlan i-sid 234 20234
+vlan mlt 234 10
+vlan members 234 1/1 portmember
+
+interface vlan 234
+ vrf b-net
+ ip address 192.168.234.2 255.255.255.0
+ ip vrrp version 3
+ ip vrrp address 234 192.168.234.1
+ ip vrrp 234 backup-master enable
+ ip vrrp 234 holddown-timer 60
+ ip vrrp 234 priority 200
+ ip vrrp 234 enable
+ exit
+
+ip route 0.0.0.0/0 192.168.253.254 weight 1
+
+router isis
+ redistribute static
+ redistribute static enable
+exit
+
+isis apply redistribute static
+
+router vrf a-net
+ ip route 0.0.0.0/0 192.168.134.254 weight 1
+ exit
+
+router vrf b-net
+ ip route 0.0.0.0/0 192.168.234.254 weight 1
+ exit
+
+# === STAGE 13: DHCP Relay Configuration ===
+router vrf a-net
+ ip dhcp-relay fwd-path 192.168.111.2 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.111.2 192.168.255.53 enable
+ ip dhcp-relay fwd-path 192.168.111.2 192.168.255.53 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.111.2 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.111.2 192.168.255.49 enable
+ ip dhcp-relay fwd-path 192.168.111.2 192.168.255.49 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.112.2 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.112.2 192.168.255.53 enable
+ ip dhcp-relay fwd-path 192.168.112.2 192.168.255.53 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.112.2 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.112.2 192.168.255.49 enable
+ ip dhcp-relay fwd-path 192.168.112.2 192.168.255.49 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.134.2 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.134.2 192.168.255.53 enable
+ ip dhcp-relay fwd-path 192.168.134.2 192.168.255.53 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.134.2 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.134.2 192.168.255.49 enable
+ ip dhcp-relay fwd-path 192.168.134.2 192.168.255.49 mode bootp_dhcp
+ exit
+
+router vrf b-net
+ ip dhcp-relay fwd-path 192.168.211.2 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.211.2 192.168.255.53 enable
+ ip dhcp-relay fwd-path 192.168.211.2 192.168.255.53 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.211.2 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.211.2 192.168.255.49 enable
+ ip dhcp-relay fwd-path 192.168.211.2 192.168.255.49 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.212.2 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.212.2 192.168.255.53 enable
+ ip dhcp-relay fwd-path 192.168.212.2 192.168.255.53 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.212.2 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.212.2 192.168.255.49 enable
+ ip dhcp-relay fwd-path 192.168.212.2 192.168.255.49 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.234.2 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.234.2 192.168.255.53 enable
+ ip dhcp-relay fwd-path 192.168.234.2 192.168.255.53 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.234.2 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.234.2 192.168.255.49 enable
+ ip dhcp-relay fwd-path 192.168.234.2 192.168.255.49 mode bootp_dhcp
+ exit
+
+# === STAGE 14: Route Leaking Configuration ===
+ip isid-list "a-b-net" 30100
+ip isid-list "a-b-net" 30200
+
+router isis
+ accept isid-list "a-b-net" enable
+exit
+
+isis apply accept
+
+router vrf a-net
+ ip prefix-list "grt_shared" 192.168.255.0/24
+ route-map "accept-grt_shared" 1
+    match network "grt_shared"
+    enable
+ exit
+ route-map "accept-grt_shared" 2
+    no permit
+    enable
+ exit
+ isis accept i-sid 0 route-map "accept-grt_shared"
+ isis accept i-sid 0 enable
+exit
+
+isis apply accept vrf a-net
+
+router vrf b-net
+ ip prefix-list "grt_shared" 192.168.255.0/24
+ route-map "accept-grt_shared" 1
+    match network "grt_shared"
+    enable
+ exit
+ route-map "accept-grt_shared" 2
+    no permit
+    enable
+ exit
+ isis accept i-sid 0 route-map "accept-grt_shared"
+ isis accept i-sid 0 enable
+exit
+
+isis apply accept vrf b-net
+
+# === STAGE 16: SNMP Configuration ===
+snmp-server view ALL 1
+
+snmp-server group extreme "" auth-priv read-view ALL write-view ALL notify-view ALL
+
+snmp-server host 192.168.255.48 v3 authpriv extreme
+
+snmp-server user extreme group extreme md5 des
+password
+password
+
+ip ecmp
+ip ecmp max-path 8
+exit
+
+
+================== Backbone Switch (BCB) (Samsung-BB2) ==================
+enable
+config terminal
+
+# === STAGE 1: Initialization ===
+no router isis enable
+y
+vlan members remove 1 1/1-1/24
+
+interface gigabitEthernet 1/1-1/24
+ no shutdown
+ no auto-sense enable
+ no spanning-tree mstp force-port-state enable
+y
+exit
+# === STAGE 2: Basic Configuration ===
+prompt Samsung-BB2
+mgmt oob
+ ip address 10.120.41.17/24
+ ip route 0.0.0.0/0 next-hop 10.120.41.254
+ enable
+ exit
+mgmt clip
+ ip address 192.168.100.2/32
+ enable
+ force-topology-ip
+ exit
+interface loopback 1
+ ip address 192.168.200.2/32
+ exit
+
+# === STAGE 3: MLT Configuration ===
+interface gigabitEthernet 1/3-1/4
+ no shutdown
+ encapsulation dot1q
+ lacp key 11 aggregation enable
+ lacp enable
+exit
+
+mlt 11 enable
+
+# === STAGE 4: SPBM Configuration ===
+spbm
+router isis
+ system-id 00bb.0000.0002
+ manual-area 49.0000
+ ip-source-address 192.168.200.2
+ spbm 1
+ spbm 1 nick-name 0.02.02
+ spbm 1 b-vid 4051-4052 primary 4051
+ spbm 1 ip enable
+ redistribute direct
+ redistribute direct enable
+ exit
+isis apply redistribute direct
+vlan create 4051 name "B-VLAN-1" type spbm-bvlan
+vlan create 4052 name "B-VLAN-2" type spbm-bvlan
+
+# === STAGE 5: ISIS Interface Enable ===
+interface gigabitEthernet 1/1
+ no shutdown
+ encapsulation dot1q
+ exit
+interface mlt 11
+ no shutdown
+ isis
+ isis spbm 1
+ isis enable
+ exit
+interface gigabitEthernet 1/2
+ no shutdown
+ encapsulation dot1q
+ isis
+ isis spbm 1
+ isis enable
+ exit
+# === STAGE 6: VIST/SMLT Configuration ===
+vlan create 4000 name "VIST-VLAN" type port-mstprstp 0
+vlan i-sid 4000 10014000
+
+interface vlan 4000
+ ip address 30.1.1.2 255.255.255.252
+ exit
+
+virtual-ist peer-ip 30.1.1.2 vlan 4000
+
+router isis
+ spbm 1 smlt-virtual-bmac 00:bb:00:00:01:ff
+ spbm 1 smlt-peer-system-id 00bb.0000.0100
+ exit
+
+router isis enable
+
+# === STAGE 7: SMLT Configuration ===
+mlt 10 enable
+
+interface mlt 10
+ no shutdown
+ smlt
+ isis
+ isis spbm 1
+ isis enable
+ lacp enable key 10
+ exit
+
+interface gigabitEthernet 1/1
+ encapsulation dot1q
+ no shutdown
+ lacp key 10 aggregation enable timeout-time short
+ lacp enable
+ exit
+
+lacp smlt-sys-id 00:bb:00:00:01:ff
+lacp enable
+
+# === STAGE 9: VRF Configuration ===
+ip vrf a-net vrfid 100
+
+router vrf a-net
+ ipvpn
+ i-sid 30100
+ ipvpn enable
+ isis redistribute direct
+ isis redistribute direct enable
+ exit
+
+isis apply redistribute direct vrf a-net
+
+ip vrf b-net vrfid 200
+
+router vrf b-net
+ ipvpn
+ i-sid 30200
+ ipvpn enable
+ isis redistribute direct
+ isis redistribute direct enable
+ exit
+
+isis apply redistribute direct vrf b-net
+
+# === STAGE 10: Route Suppression ===
+ip prefix-list "IST" 30.1.1.2/30
+
+route-map "suppressIST" 1
+ no permit
+ enable
+ match network "IST"
+exit
+
+route-map "suppressIST" 2
+ enable
+exit
+
+router isis
+ redistribute direct route-map "suppressIST"
+exit
+
+isis apply redistribute direct
+
+# === STAGE 11: Service Network VLAN/Interface Configuration ===
+vlan create 254 name "VLAN-254" type port-mstprstp 0
+vlan i-sid 254 20254
+vlan create 111 name "VLAN-111" type port-mstprstp 0
+vlan i-sid 111 20111
+vlan create 112 name "VLAN-112" type port-mstprstp 0
+vlan i-sid 112 20112
+vlan create 211 name "VLAN-211" type port-mstprstp 0
+vlan i-sid 211 20211
+vlan create 212 name "VLAN-212" type port-mstprstp 0
+vlan i-sid 212 20212
+interface vlan 254
+ ip address 192.168.254.3/24
+ ip dhcp-relay
+ ip vrrp version 3
+ ip vrrp address 254 192.168.254.1
+ ip vrrp 254 backup-master enable
+ ip vrrp 254 holddown-timer 60
+ ip vrrp 254 priority 200
+ ip vrrp 254 enable
+ exit
+interface vlan 111
+ vrf a-net
+ ip address 192.168.111.3/24
+ ip dhcp-relay
+ ip vrrp version 3
+ ip vrrp address 111 192.168.111.1
+ ip vrrp 111 backup-master enable
+ ip vrrp 111 holddown-timer 60
+ ip vrrp 111 priority 200
+ ip vrrp 111 enable
+ exit
+interface vlan 112
+ vrf a-net
+ ip address 192.168.112.3/24
+ ip dhcp-relay
+ ip vrrp version 3
+ ip vrrp address 112 192.168.112.1
+ ip vrrp 112 backup-master enable
+ ip vrrp 112 holddown-timer 60
+ ip vrrp 112 priority 200
+ ip vrrp 112 enable
+ exit
+interface vlan 211
+ vrf b-net
+ ip address 192.168.211.3/24
+ ip dhcp-relay
+ ip vrrp version 3
+ ip vrrp address 211 192.168.211.1
+ ip vrrp 211 backup-master enable
+ ip vrrp 211 holddown-timer 60
+ ip vrrp 211 priority 200
+ ip vrrp 211 enable
+ exit
+interface vlan 212
+ vrf b-net
+ ip address 192.168.212.3/24
+ ip dhcp-relay
+ ip vrrp version 3
+ ip vrrp address 212 192.168.212.1
+ ip vrrp 212 backup-master enable
+ ip vrrp 212 holddown-timer 60
+ ip vrrp 212 priority 200
+ ip vrrp 212 enable
+ exit
+
+# === STAGE 12: Uplink Interface Configuration ===
+vlan create 255 name "GRT-uplink" type port-mstprstp 0
+vlan i-sid 255 20255
+vlan mlt 255 10
+vlan members 255 1/1 portmember
+
+interface vlan 255
+ ip address 192.168.255.2 255.255.255.0
+ ip vrrp version 3
+ ip vrrp address 255 192.168.255.1
+ ip vrrp 255 backup-master enable
+ ip vrrp 255 holddown-timer 60
+ ip vrrp 255 priority 200
+ ip vrrp 255 enable
+ exit
+
+vlan create 134 name "A-NET-uplink" type port-mstprstp 0
+vlan i-sid 134 20134
+vlan mlt 134 10
+vlan members 134 1/1 portmember
+
+interface vlan 134
+ vrf a-net
+ ip address 192.168.134.2 255.255.255.0
+ ip vrrp version 3
+ ip vrrp address 134 192.168.134.1
+ ip vrrp 134 backup-master enable
+ ip vrrp 134 holddown-timer 60
+ ip vrrp 134 priority 200
+ ip vrrp 134 enable
+ exit
+
+vlan create 234 name "B-NET-uplink" type port-mstprstp 0
+vlan i-sid 234 20234
+vlan mlt 234 10
+vlan members 234 1/1 portmember
+
+interface vlan 234
+ vrf b-net
+ ip address 192.168.234.2 255.255.255.0
+ ip vrrp version 3
+ ip vrrp address 234 192.168.234.1
+ ip vrrp 234 backup-master enable
+ ip vrrp 234 holddown-timer 60
+ ip vrrp 234 priority 200
+ ip vrrp 234 enable
+ exit
+
+ip route 0.0.0.0/0 192.168.253.254 weight 1
+
+router isis
+ redistribute static
+ redistribute static enable
+exit
+
+isis apply redistribute static
+
+router vrf a-net
+ ip route 0.0.0.0/0 192.168.134.254 weight 1
+ exit
+
+router vrf b-net
+ ip route 0.0.0.0/0 192.168.234.254 weight 1
+ exit
+
+# === STAGE 13: DHCP Relay Configuration ===
+router vrf a-net
+ ip dhcp-relay fwd-path 192.168.111.3 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.111.3 192.168.255.53 enable
+ ip dhcp-relay fwd-path 192.168.111.3 192.168.255.53 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.111.3 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.111.3 192.168.255.49 enable
+ ip dhcp-relay fwd-path 192.168.111.3 192.168.255.49 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.112.3 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.112.3 192.168.255.53 enable
+ ip dhcp-relay fwd-path 192.168.112.3 192.168.255.53 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.112.3 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.112.3 192.168.255.49 enable
+ ip dhcp-relay fwd-path 192.168.112.3 192.168.255.49 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.134.3 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.134.3 192.168.255.53 enable
+ ip dhcp-relay fwd-path 192.168.134.3 192.168.255.53 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.134.3 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.134.3 192.168.255.49 enable
+ ip dhcp-relay fwd-path 192.168.134.3 192.168.255.49 mode bootp_dhcp
+ exit
+
+router vrf b-net
+ ip dhcp-relay fwd-path 192.168.211.3 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.211.3 192.168.255.53 enable
+ ip dhcp-relay fwd-path 192.168.211.3 192.168.255.53 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.211.3 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.211.3 192.168.255.49 enable
+ ip dhcp-relay fwd-path 192.168.211.3 192.168.255.49 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.212.3 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.212.3 192.168.255.53 enable
+ ip dhcp-relay fwd-path 192.168.212.3 192.168.255.53 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.212.3 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.212.3 192.168.255.49 enable
+ ip dhcp-relay fwd-path 192.168.212.3 192.168.255.49 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.234.3 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.234.3 192.168.255.53 enable
+ ip dhcp-relay fwd-path 192.168.234.3 192.168.255.53 mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.234.3 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.234.3 192.168.255.49 enable
+ ip dhcp-relay fwd-path 192.168.234.3 192.168.255.49 mode bootp_dhcp
+ exit
+
+# === STAGE 14: Route Leaking Configuration ===
+ip isid-list "a-b-net" 30100
+ip isid-list "a-b-net" 30200
+
+router isis
+ accept isid-list "a-b-net" enable
+exit
+
+isis apply accept
+
+router vrf a-net
+ ip prefix-list "grt_shared" 192.168.255.0/24
+ route-map "accept-grt_shared" 1
+    match network "grt_shared"
+    enable
+ exit
+ route-map "accept-grt_shared" 2
+    no permit
+    enable
+ exit
+ isis accept i-sid 0 route-map "accept-grt_shared"
+ isis accept i-sid 0 enable
+exit
+
+isis apply accept vrf a-net
+
+router vrf b-net
+ ip prefix-list "grt_shared" 192.168.255.0/24
+ route-map "accept-grt_shared" 1
+    match network "grt_shared"
+    enable
+ exit
+ route-map "accept-grt_shared" 2
+    no permit
+    enable
+ exit
+ isis accept i-sid 0 route-map "accept-grt_shared"
+ isis accept i-sid 0 enable
+exit
+
+isis apply accept vrf b-net
+
+# === STAGE 16: SNMP Configuration ===
+snmp-server view ALL 1
+
+snmp-server group extreme "" auth-priv read-view ALL write-view ALL notify-view ALL
+
+snmp-server host 192.168.255.48 v3 authpriv extreme
+
+snmp-server user extreme group extreme md5 des
+password
+password
+
+ip ecmp
+ip ecmp max-path 8
+exit
+
+
+================== Distribute Switch (BEB) (Samsung-DIST1) ==================
+enable
+config terminal
+
+# === STAGE 1: Initialization ===
+no router isis enable
+y
+vlan members remove 1 1/1-1/24
+
+interface gigabitEthernet 1/1-1/24
+ no shutdown
+ no auto-sense enable
+ no spanning-tree mstp force-port-state enable
+y
+exit
+# === STAGE 2: Basic Configuration ===
+prompt Samsung-DIST1
+mgmt oob
+ ip address 10.120.41.18/24
+ ip route 0.0.0.0/0 next-hop 10.120.41.254
+ enable
+ exit
+mgmt clip
+ ip address 192.168.100.3/32
+ enable
+ force-topology-ip
+ exit
+interface loopback 1
+ ip address 192.168.200.3/32
+ exit
+
+# === STAGE 4: SPBM Configuration ===
+spbm
+router isis
+ system-id 00bb.0000.0001
+ manual-area 49.0000
+ ip-source-address 192.168.200.3
+ spbm 1
+ spbm 1 nick-name 0.01.01
+ spbm 1 b-vid 4051-4052 primary 4051
+ spbm 1 ip enable
+ redistribute direct
+ redistribute direct enable
+ exit
+isis apply redistribute direct
+vlan create 4051 name "B-VLAN-1" type spbm-bvlan
+vlan create 4052 name "B-VLAN-2" type spbm-bvlan
+
+# === STAGE 5: ISIS Interface Enable ===
+interface gigabitEthernet 1/1
+ no shutdown
+ encapsulation dot1q
+ exit
+interface gigabitEthernet 1/2
+ no shutdown
+ encapsulation dot1q
+ isis
+ isis spbm 1
+ isis enable
+ exit
+interface gigabitEthernet 1/1
+ no shutdown
+ encapsulation dot1q
+ exit
+interface gigabitEthernet 1/2
+ no shutdown
+ encapsulation dot1q
+ isis
+ isis spbm 1
+ isis enable
+ exit
+# === STAGE 8: FA Server Configuration (DIST) ===
+interface gigabitethernet 1/23-1/24
+ fa
+ fa enable
+ no fa message-authentication
+ no shutdown
+ exit
+
+# === STAGE 12: Uplink Interface Configuration ===
+vlan create 255 name "GRT-uplink" type port-mstprstp 0
+vlan i-sid 255 20255
+vlan mlt 255 10
+vlan members 255 1/1 portmember
+
+interface vlan 255
+ ip address 192.168.255.2 255.255.255.0
+ ip vrrp version 3
+ ip vrrp address 255 192.168.255.1
+ ip vrrp 255 backup-master enable
+ ip vrrp 255 holddown-timer 60
+ ip vrrp 255 priority 200
+ ip vrrp 255 enable
+ exit
+
+vlan create 134 name "A-NET-uplink" type port-mstprstp 0
+vlan i-sid 134 20134
+vlan mlt 134 10
+vlan members 134 1/1 portmember
+
+interface vlan 134
+ vrf a-net
+ ip address 192.168.134.2 255.255.255.0
+ ip vrrp version 3
+ ip vrrp address 134 192.168.134.1
+ ip vrrp 134 backup-master enable
+ ip vrrp 134 holddown-timer 60
+ ip vrrp 134 priority 200
+ ip vrrp 134 enable
+ exit
+
+vlan create 234 name "B-NET-uplink" type port-mstprstp 0
+vlan i-sid 234 20234
+vlan mlt 234 10
+vlan members 234 1/1 portmember
+
+interface vlan 234
+ vrf b-net
+ ip address 192.168.234.2 255.255.255.0
+ ip vrrp version 3
+ ip vrrp address 234 192.168.234.1
+ ip vrrp 234 backup-master enable
+ ip vrrp 234 holddown-timer 60
+ ip vrrp 234 priority 200
+ ip vrrp 234 enable
+ exit
+
+ip route 0.0.0.0/0 192.168.253.254 weight 1
+
+router isis
+ redistribute static
+ redistribute static enable
+exit
+
+isis apply redistribute static
+
+router vrf a-net
+ ip route 0.0.0.0/0 192.168.134.254 weight 1
+ exit
+
+router vrf b-net
+ ip route 0.0.0.0/0 192.168.234.254 weight 1
+ exit
+
+# === STAGE 16: SNMP Configuration ===
+snmp-server view ALL 1
+
+snmp-server group extreme "" auth-priv read-view ALL write-view ALL notify-view ALL
+
+snmp-server host 192.168.255.48 v3 authpriv extreme
+
+snmp-server user extreme group extreme md5 des
+password
+password
+
+ip ecmp
+ip ecmp max-path 8
+exit
+
+
+================== Edge (FA Proxy) (Samsung-L2-1) ==================
+
+# === Simplified EXOS Configuration ===
+configure snmp sysName Samsung-L2-1
+configure vlan default delete ports all
+configure vlan Default add ports 47-48 untagged
+configure vlan Default ipaddress 10.120.41.19/24
+configure iproute add default 192.168.2.1
+
+# === Data VLAN Configuration ===
+create vlan A-NET-Wire
+configure vlan A-NET-Wire tag 100
+configure vlan A-NET-Wire ipaddress 192.168.100.10/24
+enable ipforwarding vlan A-NET-Wire
+configure vlan A-NET-Wire add nsi 20100
+
+create vlan B-NET-Wire
+configure vlan B-NET-Wire tag 200
+configure vlan B-NET-Wire ipaddress 192.168.200.10/24
+enable ipforwarding vlan B-NET-Wire
+configure vlan B-NET-Wire add nsi 20200
+
+# === RADIUS Configuration ===
+configure radius netlogin 1 server 192.168.255.49 1812 client-ip 10.120.41.19
+configure radius 1 shared-secret ETS_TAG_SHARED_SECRET
+enable radius
+enable radius netlogin
+enable netlogin ports 1-14 dot1x
+enable netlogin ports 1-14 mac
+
+# === SNMPv3 Configuration ===
+configure snmpv3 add user extreme authentication md5 privacy des
+configure snmpv3 add group extreme user extreme sec-model usm
+enable snmp access
+
+
+================== Edge (FA Proxy) (Samsung-L2-2) ==================
+
+# === Simplified EXOS Configuration ===
+configure snmp sysName Samsung-L2-2
+configure vlan default delete ports all
+configure vlan Default add ports 47-48 untagged
+configure vlan Default ipaddress 10.120.41.20/24
+configure iproute add default 192.168.2.1
+
+# === Data VLAN Configuration ===
+create vlan A-NET-Wire
+configure vlan A-NET-Wire tag 100
+configure vlan A-NET-Wire ipaddress 192.168.100.11/24
+enable ipforwarding vlan A-NET-Wire
+configure vlan A-NET-Wire add nsi 20100
+
+create vlan B-NET-Wire
+configure vlan B-NET-Wire tag 200
+configure vlan B-NET-Wire ipaddress 192.168.200.11/24
+enable ipforwarding vlan B-NET-Wire
+configure vlan B-NET-Wire add nsi 20200
+
+# === RADIUS Configuration ===
+configure radius netlogin 1 server 192.168.255.49 1812 client-ip 10.120.41.20
+configure radius 1 shared-secret ETS_TAG_SHARED_SECRET
+enable radius
+enable radius netlogin
+enable netlogin ports 1-14 dot1x
+enable netlogin ports 1-14 mac
+
+# === SNMPv3 Configuration ===
+configure snmpv3 add user extreme authentication md5 privacy des
+configure snmpv3 add group extreme user extreme sec-model usm
+enable snmp access
+

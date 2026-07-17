@@ -1,0 +1,81 @@
+.icon-palette {
+  background: white;
+  border-radius: 8px;
+  padding: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.icon-palette h3 {
+  margin: 0 0 2px 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #333;
+}
+
+.palette-hint {
+  margin: 0 0 8px 0;
+  font-size: 12px;
+  color: #999;
+}
+
+.icon-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+
+.icon-item {
+  cursor: grab;
+  user-select: none;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.icon-item:hover {
+  transform: translateY(-2px);
+}
+
+.icon-item.dragging {
+  opacity: 0.5;
+}
+
+.icon-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 70%;
+  height: 91px;
+  border: 1px solid #ddd;
+  border-left: 4px solid #6B46C1;
+  border-radius: 6px;
+  background: #f8f9fa;
+  transition: all 0.2s ease;
+}
+
+.icon-item:hover .icon-box {
+  background: #f0f4ff;
+  border-color: #4a90e2;
+}
+
+.icon-image {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+}
+
+.icon-symbol {
+  font-weight: bold;
+  font-size: 14px;
+  color: #333;
+}
+
+.icon-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #666;
+  text-align: center;
+  padding: 4px 2px 0 2px;
+  line-height: 1.2;
+}

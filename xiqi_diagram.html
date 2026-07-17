@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>XIQ API 동작 흐름</title>
+  <style>
+    body { margin: 0; padding: 20px; background: #f8f9fa; font-family: Arial, sans-serif; }
+    canvas { background: white; display: block; margin: 0 auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" width="1200" height="800"></canvas>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const colors = {
+      purple: '#6B2E8E',
+      orange: '#ff9800',
+      green: '#4caf50',
+      blue: '#1976d2',
+      gray: '#666',
+      text: '#1a1a1a'
+    };
+
+    // Helper functions
+    function drawBox(x, y, w, h, color, text) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = colors.purple;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, w, h);
+
+      ctx.fillStyle = colors.text;
+      ctx.font = 'bold 14px Arial';
+      ctx.textAlign = 'center';
+      const lines = text.split('\n');
+      lines.forEach((line, i) => {
+        ctx.fillText(line, x + w/2, y + 20 + i * 20);
+      });
+    }
+
+    function drawArrow(fromX, fromY, toX, toY, color = colors.purple, dashed = false) {
+      if (dashed) {
+        ctx.setLineDash([5, 5]);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(toX, toY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Arrow head
+      const angle = Math.atan2(toY - fromY, toX - fromX);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(toX, toY);
+      ctx.lineTo(toX - 10 * Math.cos(angle - Math.PI / 6), toY - 10 * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(toX - 10 * Math.cos(angle + Math.PI / 6), toY - 10 * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Title
+    ctx.fillStyle = colors.text;
+    ctx.font = 'bold 32px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('XIQ API 클라이언트 전체 동작 흐름', 600, 40);
+
+    // Boxes
+    drawBox(50, 100, 220, 120, '#e8f4f8', '사용자\n웹 브라우저\n"AP 리스트 보여달라"\n(자연어 입력)');
+    drawBox(330, 100, 220, 120, '#f0e8f8', '프론트엔드\nReact + Redux\n메시지 저장\nPlatform 정보 포함');
+    drawBox(610, 100, 220, 120, '#e8f8f0', '백엔드\nExpress.js 프록시\nPlatform 헤더 확인\nClaude API 호출');
+    drawBox(890, 100, 260, 120, '#fff8e8', 'Claude API\nFunction Calling\n자연어 → API 명령 변환\n(get_aps, get_devices 등)');
+
+    // Request arrows
+    drawArrow(270, 160, 330, 160, colors.purple);
+    drawArrow(550, 160, 610, 160, colors.purple);
+    drawArrow(830, 160, 890, 160, colors.purple);
+
+    // Return path
+    drawBox(610, 280, 220, 140, '#f0e8f8', 'Tool 실행\nexecuteMockTool()\nPlatform별 API 선택\nEP1 또는 XIQ-C\nAPI 호출');
+    drawBox(50, 280, 220, 140, '#e8f4f8', 'ExtremePlatformONE\n(Cloud)\napi.extremecloudiq.com\nDevice List\nNetwork Policies');
+    drawBox(330, 280, 220, 140, '#e8f4f8', 'ExtremeIQ-Controller\n(On-Premise)\n{ip}:5825/management/v1\nAP List (/aps)\nStations (/stations)');
+
+    // Tool execution arrows
+    drawArrow(610, 350, 550, 350, colors.purple);
+    drawArrow(550, 350, 400, 350, colors.purple);
+
+    // Response arrows
+    drawArrow(270, 360, 330, 360, colors.green, true);
+    drawArrow(330, 360, 400, 350, colors.green, true);
+    drawArrow(610, 350, 500, 350, colors.green, true);
+
+    // Claude response
+    drawBox(890, 280, 260, 140, '#fff8e8', 'Claude 응답 생성\n데이터 분석\n사용자 친화적 포맷\n테이블, 설명 등\n자연어로 변환');
+
+    // Final display
+    drawBox(50, 500, 220, 120, '#e8f8e8', '결과 표시\n테이블 형식\n자연어 설명\n사용자가 읽기 쉬운 형태');
+    drawBox(330, 500, 550, 120, '#f0fff0', 'AP 리스트 (6개 발견)\n━━━━━━━━━━━━━━━━━\nAP-01-Main        Online        25 clients\nAP-02-Secondary   Online        18 clients');
+
+    // Final arrows
+    drawArrow(270, 560, 330, 560, colors.green, true);
+    drawArrow(880, 350, 890, 350, colors.green, true);
+    drawArrow(610, 420, 270, 560, colors.green, true);
+    drawArrow(270, 560, 330, 560, colors.green, true);
+
+    // Legend
+    ctx.fillStyle = colors.text;
+    ctx.font = 'bold 13px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText('범례:', 50, 680);
+
+    drawArrow(50, 700, 80, 700, colors.purple);
+    ctx.fillStyle = colors.text;
+    ctx.font = '12px Arial';
+    ctx.fillText('요청 (Request)', 100, 705);
+
+    drawArrow(250, 700, 280, 700, colors.green, true);
+    ctx.fillText('응답 (Response)', 300, 705);
+
+    drawArrow(500, 700, 530, 700, colors.orange);
+    ctx.fillText('Claude AI 처리', 550, 705);
+  </script>
+</body>
+</html>

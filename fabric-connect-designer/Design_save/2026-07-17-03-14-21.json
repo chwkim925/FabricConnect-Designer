@@ -1,0 +1,380 @@
+{
+  "components": [
+    {
+      "id": "Backbone Switch (BCB)-1784133232692",
+      "type": "Backbone Switch (BCB)",
+      "x": 316,
+      "y": 175,
+      "width": 84,
+      "height": 112,
+      "label": "Backbone Switch (BCB)",
+      "interfaces": {
+        "in": "",
+        "out": ""
+      },
+      "iconPath": "/src/assets/bcb-icon.png",
+      "config": {
+        "hostname": "Samsung-BB1",
+        "oobMgmtIp": "10.120.41.16/24",
+        "defaultRouteNextHop": "10.120.41.254",
+        "clipIp": "192.168.100.1/32",
+        "loopbackIp": "192.168.200.1/32",
+        "systemId": "00bb.0000.0001",
+        "nickName": "0.01.01",
+        "area": "49.0000",
+        "bVlanPrimary": "4051",
+        "bVlanRange": "4051-4052",
+        "interface1Port": "1/1",
+        "mltConfig": "11:1/3-1/4",
+        "dhcpServer1": "192.168.255.53",
+        "dhcpServer2": "192.168.255.49",
+        "smltVirtualMac": "00:bb:00:00:01:ff",
+        "smltPeerSystemId": "00bb.0000.0200",
+        "vistVlanId": "4000",
+        "vistIp": "30.1.1.1/30",
+        "lacpKey11": "11",
+        "lacpAggregation": "enable",
+        "lacpTimeout": "short",
+        "snmpServerIp": "192.168.255.48",
+        "snmpUsername": "extreme",
+        "accountId": "admin",
+        "accountPassword": "password"
+      }
+    },
+    {
+      "id": "Backbone Switch (BCB)-1784133234037",
+      "type": "Backbone Switch (BCB)",
+      "x": 753,
+      "y": 174,
+      "width": 84,
+      "height": 112,
+      "label": "Backbone Switch (BCB)",
+      "interfaces": {
+        "in": "",
+        "out": ""
+      },
+      "iconPath": "/src/assets/bcb-icon.png",
+      "config": {
+        "hostname": "Samsung-BB2",
+        "oobMgmtIp": "10.120.41.17/24",
+        "defaultRouteNextHop": "10.120.41.254",
+        "clipIp": "192.168.100.2/32",
+        "loopbackIp": "192.168.200.2/32",
+        "systemId": "00bb.0000.0002",
+        "nickName": "0.02.02",
+        "area": "49.0000",
+        "bVlanPrimary": "4051",
+        "bVlanRange": "4051-4052",
+        "interface1Port": "1/1",
+        "mltConfig": "11:1/3-1/4",
+        "dhcpServer1": "192.168.255.53",
+        "dhcpServer2": "192.168.255.49",
+        "smltVirtualMac": "00:bb:00:00:01:ff",
+        "smltPeerSystemId": "00bb.0000.0100",
+        "vistVlanId": "4000",
+        "vistIp": "30.1.1.2/30",
+        "lacpKey11": "11",
+        "lacpAggregation": "enable",
+        "lacpTimeout": "short",
+        "snmpServerIp": "192.168.255.48",
+        "snmpUsername": "extreme",
+        "accountId": "admin",
+        "accountPassword": "password"
+      }
+    },
+    {
+      "id": "Distribute Switch (BEB)-1784133442862",
+      "type": "Distribute Switch (BEB)",
+      "x": 534,
+      "y": 395,
+      "width": 84,
+      "height": 84,
+      "label": "Distribute Switch (BEB)",
+      "interfaces": {
+        "in": "",
+        "out": ""
+      },
+      "iconPath": "/src/assets/beb-icon.png",
+      "config": {
+        "hostname": "Samsung-DIST1",
+        "oobMgmtIp": "10.120.41.18/24",
+        "defaultRouteNextHop": "10.120.41.254",
+        "clipIp": "192.168.100.3/32",
+        "loopbackIp": "192.168.200.3/32",
+        "systemId": "00bb.0000.0001",
+        "nickName": "0.01.01",
+        "area": "49.0000",
+        "bVlanPrimary": "4051",
+        "bVlanRange": "4051-4052",
+        "interface1Port": "1/1",
+        "interface2Port": "1/2",
+        "faPort1": "1/23",
+        "faPort2": "1/24",
+        "mltConfig": "",
+        "lacpKey11": "11",
+        "lacpAggregation": "enable",
+        "lacpTimeout": "short",
+        "snmpServerIp": "192.168.255.48",
+        "snmpUsername": "extreme",
+        "accountId": "admin",
+        "accountPassword": "password"
+      }
+    },
+    {
+      "id": "Edge (FA Proxy)-1784133236936",
+      "type": "Edge (FA Proxy)",
+      "x": 352,
+      "y": 651,
+      "width": 84,
+      "height": 24,
+      "label": "Edge (FA Proxy)",
+      "interfaces": {
+        "in": "",
+        "out": ""
+      },
+      "iconPath": "/src/assets/fa-proxy-icon.png",
+      "config": {
+        "hostname": "Samsung-L2-1",
+        "oobMgmtIp": "10.120.41.19/24",
+        "defaultRouteGateway": "192.168.2.1",
+        "mgmtPorts": "47-48",
+        "port1Vlan": "100",
+        "port1Ip": "192.168.100.10/24",
+        "port2Vlan": "200",
+        "port2Ip": "192.168.200.10/24",
+        "mltConfig": "",
+        "vlan100Name": "A-NET-Wire",
+        "vlan100Isid": "20100",
+        "vlan200Name": "B-NET-Wire",
+        "vlan200Isid": "20200",
+        "radiusServerIp": "192.168.255.49",
+        "radiusPort": "1812",
+        "radiusSharedSecret": "ETS_TAG_SHARED_SECRET",
+        "netloginPorts": "1-14",
+        "snmpUsername": "extreme",
+        "snmpAuthPassword": "password",
+        "snmpPrivPassword": "password",
+        "accountId": "admin",
+        "accountPassword": "password"
+      }
+    },
+    {
+      "id": "Edge (FA Proxy)-1784133238566",
+      "type": "Edge (FA Proxy)",
+      "x": 715,
+      "y": 650,
+      "width": 84,
+      "height": 24,
+      "label": "Edge (FA Proxy)",
+      "interfaces": {
+        "in": "",
+        "out": ""
+      },
+      "iconPath": "/src/assets/fa-proxy-icon.png",
+      "config": {
+        "hostname": "Samsung-L2-2",
+        "oobMgmtIp": "10.120.41.20/24",
+        "defaultRouteGateway": "192.168.2.1",
+        "mgmtPorts": "47-48",
+        "port1Vlan": "100",
+        "port1Ip": "192.168.100.11/24",
+        "port2Vlan": "200",
+        "port2Ip": "192.168.200.11/24",
+        "mltConfig": "",
+        "vlan100Name": "A-NET-Wire",
+        "vlan100Isid": "20100",
+        "vlan200Name": "B-NET-Wire",
+        "vlan200Isid": "20200",
+        "radiusServerIp": "192.168.255.49",
+        "radiusPort": "1812",
+        "radiusSharedSecret": "ETS_TAG_SHARED_SECRET",
+        "netloginPorts": "1-14",
+        "snmpUsername": "extreme",
+        "snmpAuthPassword": "password",
+        "snmpPrivPassword": "password",
+        "accountId": "admin",
+        "accountPassword": "password"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn-1784133247527",
+      "from": "Backbone Switch (BCB)-1784133232692",
+      "to": "Backbone Switch (BCB)-1784133234037",
+      "label": "",
+      "fromPort": "MLT 11",
+      "toPort": "MLT 11",
+      "portInfo": {
+        "fromX": 358,
+        "fromY": 231,
+        "toX": 795,
+        "toY": 230,
+        "fromPort": "MLT 11",
+        "toPort": "MLT 11"
+      },
+      "mlt": "11"
+    },
+    {
+      "id": "conn-1784133462214",
+      "from": "Backbone Switch (BCB)-1784133232692",
+      "to": "Distribute Switch (BEB)-1784133442862",
+      "label": "",
+      "fromPort": "1/2",
+      "toPort": "1/1",
+      "portInfo": {
+        "fromX": 358,
+        "fromY": 231,
+        "toX": 576,
+        "toY": 437,
+        "fromPort": "1/2",
+        "toPort": "1/1"
+      }
+    },
+    {
+      "id": "conn-1784133467091",
+      "from": "Backbone Switch (BCB)-1784133234037",
+      "to": "Distribute Switch (BEB)-1784133442862",
+      "label": "",
+      "fromPort": "1/2",
+      "toPort": "1/2",
+      "portInfo": {
+        "fromX": 795,
+        "fromY": 230,
+        "toX": 576,
+        "toY": 437,
+        "fromPort": "1/2",
+        "toPort": "1/2"
+      }
+    },
+    {
+      "id": "conn-1784133473031",
+      "from": "Distribute Switch (BEB)-1784133442862",
+      "to": "Edge (FA Proxy)-1784133236936",
+      "label": "",
+      "fromPort": "1/23",
+      "toPort": "1",
+      "portInfo": {
+        "fromX": 576,
+        "fromY": 437,
+        "toX": 394,
+        "toY": 663,
+        "fromPort": "1/23",
+        "toPort": "1"
+      }
+    },
+    {
+      "id": "conn-1784133479881",
+      "from": "Distribute Switch (BEB)-1784133442862",
+      "to": "Edge (FA Proxy)-1784133238566",
+      "label": "",
+      "fromPort": "1/24",
+      "toPort": "1",
+      "portInfo": {
+        "fromX": 576,
+        "fromY": 437,
+        "toX": 757,
+        "toY": 662,
+        "fromPort": "1/24",
+        "toPort": "1"
+      }
+    }
+  ],
+  "configScheme": {
+    "hostnameBackbone": "Samsung-BBx",
+    "hostnameDistribute": "Samsung-DISTx",
+    "hostnameEdge": "Samsung-L2-x",
+    "oobMgmtIpBase": "10.120.41.x",
+    "oobMgmtIpStart": "10.120.41.16",
+    "clipIpBase": "192.168.100.x",
+    "loopbackIpBase": "192.168.200.x",
+    "loopbackIpOffset": "0",
+    "systemIdBase": "00bb.0000.0xxx",
+    "nickNameFormat": "0.xx.xx",
+    "isisArea": "49.0000",
+    "bVlanPrimary": "4051",
+    "bVlanRange": "4051-4052"
+  },
+  "serviceNetwork": {
+    "divisions": [
+      {
+        "name": "GRT",
+        "l3vsn": "GRT",
+        "isDefault": true,
+        "networks": [
+          {
+            "l2vsn": "20255",
+            "vlan": "255",
+            "subnet": "192.168.255.0/24",
+            "remark": "",
+            "uplink": false
+          },
+          {
+            "l2vsn": "20254",
+            "vlan": "254",
+            "subnet": "192.168.254.0/24",
+            "remark": "",
+            "uplink": true
+          }
+        ],
+        "l3VsnIsid": ""
+      },
+      {
+        "name": "A-NET",
+        "l3vsn": "30100",
+        "isDefault": false,
+        "networks": [
+          {
+            "l2vsn": "20111",
+            "vlan": "111",
+            "subnet": "192.168.111.0/24",
+            "remark": ""
+          },
+          {
+            "l2vsn": "20112",
+            "vlan": "112",
+            "subnet": "192.168.112.0/24",
+            "remark": ""
+          },
+          {
+            "l2vsn": "20134",
+            "vlan": "134",
+            "subnet": "192.168.134.0/24",
+            "remark": "",
+            "uplink": true
+          }
+        ],
+        "vrfId": "100",
+        "l3VsnIsid": "30100"
+      },
+      {
+        "name": "B-NET",
+        "l3vsn": "30200",
+        "isDefault": false,
+        "networks": [
+          {
+            "l2vsn": "20211",
+            "vlan": "211",
+            "subnet": "192.168.211.0/24",
+            "remark": ""
+          },
+          {
+            "l2vsn": "20212",
+            "vlan": "212",
+            "subnet": "192.168.212.0/24",
+            "remark": ""
+          },
+          {
+            "l2vsn": "20234",
+            "vlan": "234",
+            "subnet": "192.168.234.0/24",
+            "remark": "",
+            "uplink": true
+          }
+        ],
+        "vrfId": "200",
+        "l3VsnIsid": "30200"
+      }
+    ]
+  }
+}

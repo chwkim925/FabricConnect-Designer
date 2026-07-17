@@ -1,0 +1,28 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api-client",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["D:\\013_Claude\\api-client\\node_modules\\vite\\bin\\vite.js"],
+      "port": 5173,
+      "autoPort": false,
+      "cwd": "D:\\013_Claude\\api-client"
+    },
+    {
+      "name": "api-server",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["backend/src/server.js"],
+      "port": 3001,
+      "autoPort": false
+    },
+    {
+      "name": "fabric-connect",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 5174,
+      "autoPort": false,
+      "cwd": "D:\\013_Claude\\fabric-connect-designer"
+    }
+  ]
+}

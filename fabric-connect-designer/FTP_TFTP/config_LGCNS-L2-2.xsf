@@ -1,0 +1,34 @@
+
+# === Simplified EXOS Configuration ===
+configure snmp sysName LGCNS-L2-2
+configure vlan default delete ports all
+configure vlan Default add ports 47-48 untagged
+configure vlan Default ipaddress 10.120.41.20/24
+configure iproute add default 192.168.2.1
+
+# === Data VLAN Configuration ===
+create vlan A-NET-Wire
+configure vlan A-NET-Wire tag 100
+configure vlan A-NET-Wire ipaddress 192.168.100.11/24
+enable ipforwarding vlan A-NET-Wire
+configure vlan A-NET-Wire add nsi 20100
+
+create vlan B-NET-Wire
+configure vlan B-NET-Wire tag 200
+configure vlan B-NET-Wire ipaddress 192.168.200.11/24
+enable ipforwarding vlan B-NET-Wire
+configure vlan B-NET-Wire add nsi 20200
+
+# === RADIUS Configuration ===
+configure radius netlogin 1 server 192.168.255.49 1812 client-ip 10.120.41.20
+configure radius 1 shared-secret ETS_TAG_SHARED_SECRET
+enable radius
+enable radius netlogin
+enable netlogin ports 1-14 dot1x
+enable netlogin ports 1-14 mac
+
+# === SNMPv3 Configuration ===
+configure snmpv3 add user extreme authentication md5 privacy des
+configure snmpv3 add group extreme user extreme sec-model usm
+enable snmp access
+

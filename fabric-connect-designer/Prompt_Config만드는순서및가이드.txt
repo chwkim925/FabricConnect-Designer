@@ -1,0 +1,431 @@
+일단, Service Network를 입력하는 메뉴에서 VRF마다 "Uplink" VLAN이 꼭 있어야할 것 같아. 컬럼 하나를 추가해서, 제목은 Uplink로 하고, 체크 표시를 할 수 있도록 메뉴를 만들어줘.
+
+아래의 설정 순서에 맞추는 건 모두 마찬가지 이니깐, MAKE CONFIG나 APPLY CONFIG나 모두 설정은 아래와 같은 가이드에 맞게 만드는 것으로 수정해줘.
+
+반드시 아래의 순서로 설정을 만들어줘. VOSS는 Config 순서가 틀려지면 안되니깐 반드시 지켜줘야해.
+그리고 주석 처리한 것들 맨앞에 "!"가 있는데 이건 "#"으로 다 바꿔줘. 괜한 에러 만들지 말고.
+그리고 아래 번호 다음에 해당 설정은 어떤 종류의 스위치(BB or DIST or EDGE)에 필요한 설정이라고 대괄호"[ ]" 안에 표시 했으니 각 장비 종류에 맞춰서 잘 만들어줘.
+
+1. [BB과 DIST 스위치들 모두] 일단 아래 Config는 모든 VOSS 스위치에 먼저 추가해줘.
+
+enable
+config terminal
+
+no router isis enable
+y
+
+vlan members remove 1 1/1-1/24
+
+
+interface gigabitEthernet 1/1-1/24
+  no auto-sense enable
+  no spanning-tree mstp force-port-state enable 
+y
+exit
+
+2. [BB과 DIST 스위치들 모두] 기본 설정들. 아래 명령들 주의해서 잘 보고, 예를 들면 /32 255.255.255.255 와 같이 현재는 중복되서 에러 나는것들도 있으니깐 다시한번 유의해서 만들어줘.
+
+# === Basic Configuration ===
+prompt Samsung-BB1
+
+# === OOB Management Interface ===
+mgmt oob
+ ip address 10.120.41.16/24
+ ip route 0.0.0.0/0 next-hop 10.120.41.254
+ enable
+ exit
+
+# === MGMT CLIP Configuration ===
+mgmt clip
+ ip address 192.168.100.1/32
+ enable
+ force-topology-ip
+ exit
+
+# === Loopback Interface (ISIS Source) ===
+interface loopback 1
+ ip address 192.168.200.1/32
+ exit
+
+# === Interface Configuration ===
+interface gigabitEthernet 1/1
+ no shutdown
+ encapsulation dot1q
+ exit
+interface gigabitEthernet 1/2
+ no shutdown
+ encapsulation dot1q
+ exit
+
+
+3. [BB과 DIST 스위치들 모두] MLT 설정이 있으면 이걸 그 다음으로 해줘. (예를 들면 다음과 같은 설정이어야 해)
+isis 설정은 먼저 입력하면 에러가 나니깐, 딱 아래와 같은 설정만 들어가야해.
+
+mlt 11 enable
+interface mlt 11
+  lacp enable key 11
+  exit
+lacp enable 
+
+interface gigabitEthernet 1/3,1/4
+  no shutdown
+  encapsulation dot1q
+  lacp key 11 aggregation enable timeout-time short
+  lacp enable
+  exit
+
+
+4. [BB과 DIST 스위치들 모두] 그 다음은 SPBM 설정을 넣어줘. 여기까지 아직 ISIS enable을 하면 안되니깐 주의해줘.
+그리고 ip-source-address 192.168.200.2/32 여기서 /32는 없어야해
+
+spbm
+router isis
+ system-id 00bb.0000.0001
+ manual-area 49.0000
+ ip-source-address 192.168.200.1
+ spbm 1
+ spbm 1 nick-name 0.01.01
+ spbm 1 b-vid 4051-4052 primary 4051
+ spbm 1 ip enable
+ redistribute direct
+ redistribute direct enable
+ exit
+isis apply redistribute direct
+vlan create 4051 name "B-VLAN-1" type spbm-bvlan
+vlan create 4052 name "B-VLAN-2" type spbm-bvlan
+
+
+5. [BB과 DIST 스위치들 모두]  ISIS Interface enable은 그 다음으로 설정해줘. Uplink로 지정된 인터페이스에는 ISIS를 enable하지 않아. 지금 테스트에서는 계속 1/1을 Uplink로 설정했는데, 설정에는 1/1에도 ISIS를 enable했는데 앞으로는 그러면 안돼
+
+interface mlt 11
+  isis
+  isis spbm 1
+  isis enable
+  exit
+
+interface gigabitEthernet 1/2
+  isis
+  isis spbm 1
+  isis enable
+  no shutdown
+  encapsulation dot1q
+  exit
+
+
+6. [BB 스위치만] 그 다음으로는 VIST/SMLT 설정을 넣어줘. 다음과 같은 것들이야. 일단 VIST를 위한 I-SID가 설정에 빠져있는 것 같아서 추가했으니 앞으로는 잊지마. 
+
+switch virtual mac-address 00:bb:00:00:01:ff
+switch virtual ipaddress 30.1.1.1/30
+switch virtual peer-system-id 00bb.0000.0200
+vlan create 4000
+interface vlan 4000
+ ip address 30.1.1.1/30
+ exit
+
+vlan create 4000 name VIST-VLAN type port-mstprstp 0
+vlan i-sid 4000 10014000
+
+interface vlan 4000
+  ip address 30.1.1.1 255.255.255.252
+  exit
+
+virtual-ist peer-ip 30.1.1.2 vlan 4000
+
+router isis
+  spbm 1 smlt-virtual-bmac 00:bb:00:00:01:ff
+  spbm 1 smlt-peer-system-id 00bb.0000.0002
+  exit
+
+router isis enable
+
+
+7. [BB 스위치만] 그 다음은 SMLT 설정인데, 일단은 아래와 같이 각각 BB1과 BB2의 COnfig에 넣어줘. 나중에 로직은 추가할 거야.
+
+<BB1>
+mlt 10 enable
+
+interface mlt 10
+  smlt
+  lacp enable key 10
+  exit
+
+
+interface gigabitEthernet 1/1
+  encapsulation dot1q
+  no shutdown
+  lacp key 10 aggregation enable timeout-time short
+  lacp enable
+  exit
+
+lacp smlt-sys-id 00:bb:00:00:01:ff
+lacp enable 
+
+
+<BB2>
+mlt 10 enable
+
+interface mlt 10
+  smlt
+  lacp enable key 10
+  exit
+
+
+interface gigabitEthernet 1/1
+  encapsulation dot1q
+  no shutdown
+  lacp key 10 aggregation enable timeout-time short
+  lacp enable
+  exit
+
+lacp smlt-sys-id 00:bb:00:00:01:ff
+lacp enable 
+
+
+8. [DIST 스위치만] 이건 FA Server 역할을 하는 DIST 스위치에만 필요한 설정이야. Edge스위치만 연결되는 인터페이스에 아래 설정이 반드시 들어가야해!
+
+interface gigabitethernet 1/23-1/24
+  fa
+  fa enable 
+  no fa message-authentication
+  no shutdown
+  exit
+
+
+9. [BB스위치 만] VRF 설정이 잘못 만들어지고 있어. 아래와 같이 만들어야 하니깐 참조해서 앞으로 실수 없도록 해줘.
+
+ip vrf a-net vrfid 100
+
+router vrf a-net
+  ipvpn
+  i-sid 30100
+  ipvpn enable 
+  isis redistribute direct 
+  isis redistribute direct enable 
+  exit
+
+isis apply redistribute direct vrf a-net
+
+
+ip vrf b-net vrfid 200
+
+router vrf b-net
+  ipvpn
+  i-sid 30200
+  ipvpn enable 
+  isis redistribute direct 
+  isis redistribute direct enable 
+  exit
+
+isis apply redistribute direct vrf b-net
+
+
+
+10. [BB 스위치 만] 이것도 일단은 그냥 BB 스위치 Config에만 포함시켜줘. 로직은 나중에 포함시킬께.
+
+ip prefix-list "IST" 30.1.1.0/30
+
+route-map "suppressIST" 1
+   no permit
+   enable
+   match network "IST"
+exit
+
+route-map "suppressIST" 2
+   enable
+exit
+
+router isis
+   redistribute direct route-map "suppressIST"
+exit
+
+isis apply redistribute direct
+
+
+
+11. [BB 스위치만] 그 다음은 Service Network 부분을 만들어줘. 예를 들면, 아래는 L3VSN a-net에 포함 될 VLAN 111 I-SID 20111 을 위한 설정이야. 지금은 VRRP backup-master enable 설정이 누락되어 있으니 잊지말고 잘 만들어줘.
+
+vlan create 111 name "A-NET-Wire" type port-mstprstp 0 
+vlan i-sid 111 20111
+
+interface Vlan 111
+ vrf a-net
+ ip address 192.168.111.2 255.255.255.0 
+ ip dhcp-relay 
+ ip vrrp version 3 
+ ip vrrp address 100 192.168.111.1
+ ip vrrp 100 backup-master enable
+ ip vrrp 100 holddown-timer 60
+ ip vrrp 100 priority 200
+ ip vrrp 100 enable
+ exit
+
+
+
+12. [BB 스위치만] 그 다음은 장비 설정에 있는 DHCP-Relay 를 아래와 같이 포함시켜줘. 당연히 모든 Service Network에 알맞게 다 만들어야해.
+
+router vrf a-net 
+ ip dhcp-relay fwd-path 192.168.111.2 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.111.2 192.168.255.53  enable
+ ip dhcp-relay fwd-path 192.168.111.2 192.168.255.53  mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.111.2 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.111.2 192.168.255.49  enable
+ ip dhcp-relay fwd-path 192.168.111.2 192.168.255.49  mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.112.2 192.168.255.53
+ ip dhcp-relay fwd-path 192.168.112.2 192.168.255.53  enable
+ ip dhcp-relay fwd-path 192.168.112.2 192.168.255.53  mode bootp_dhcp
+ ip dhcp-relay fwd-path 192.168.112.2 192.168.255.49
+ ip dhcp-relay fwd-path 192.168.112.2 192.168.255.49  enable
+ ip dhcp-relay fwd-path 192.168.112.2 192.168.255.49  mode bootp_dhcp
+ exit
+
+interface Vlan 111
+ ip dhcp-relay 
+
+interface Vlan 112
+ ip dhcp-relay 
+
+
+13. [BB 스위치만] 이부분은 "Route Leaking"인데 일단 이것도 그냥 설정에 포함시켜줘. 나중에 로직 추가할게.
+
+ip isid-list "a-b-net" 30100
+ip isid-list "a-b-net" 30200 
+
+router isis
+  accept isid-list "a-b-net" enable
+  exit
+isis apply accept 
+
+router vrf a-net
+   ip prefix-list "grt_shared" 192.168.255.0/24
+   route-map "accept-grt_shared" 1
+      match network "grt_shared"
+      enable
+   exit
+   route-map "accept-grt_shared" 2
+      no permit
+      enable
+   exit
+  isis accept i-sid 0 route-map "accept-grt_shared"
+  isis accept i-sid 0 enable
+  exit
+isis apply accept vrf a-net
+
+router vrf b-net
+   ip prefix-list "grt_shared" 192.168.255.0/24
+   route-map "accept-grt_shared" 1
+      match network "grt_shared"
+      enable
+   exit
+   route-map "accept-grt_shared" 2
+      no permit
+      enable
+   exit
+   isis accept i-sid 0 route-map "accept-grt_shared"
+   isis accept i-sid 0 enable
+  exit
+isis apply accept vrf b-net
+
+
+14. [Edge 스위치만] 이부분은 Edge 스위치에 "Service Network"을 참조해서 넣은 부분이야. Edge는 EXOS 스위치라서 명령체계가 달라. 
+OOB Mgmt로 지정된 IP주소(예. 현재의 10.120.41.x/24)는 Default vlan에 입력하는게 아니고 Mgmt vlan에 입력하는거니깐 아래 참조해서 앞으로는 잘 만들어줘.
+
+configure snmp sysName EX-SDN-L2-1
+
+configure vlan default delete ports all
+
+configure vlan Mgmt ipaddress 10.120.41.19/24
+configure iproute add default 10.120.41.254 vr VR-Mgmt
+
+
+create vlan V111
+configure vlan V111 tag 111
+configure vlan V111 ipaddress 192.168.111.10 255.255.255.0   
+enable ipforwarding vlan V111
+configure vlan V111 add nsi 20111
+
+create vlan V211
+configure vlan V211 tag 211
+configure vlan V211 ipaddress 192.168.211.10 255.255.255.0   
+enable ipforwarding vlan V211
+configure vlan V211 add nsi 20211
+
+
+
+15. [BB과 DIST 모두] 그 다음에 SNMP 설정을 추가해줘.
+
+snmp-server view ALL 1 
+
+snmp-server group extreme “” auth-priv read-view ALL write-view ALL notify-view ALL 
+
+snmp-server host 192.168.255.48 v3 authpriv extreme 
+
+snmp-server user extreme group extreme md5 des 
+password
+password
+
+
+16. [BB스위치만] 그 다음으로는 Uplink로 지정된 인터페이스를 위한 설정들을 추가해줘 - 각 L3VSN(또는 VRF)에서 Uplink가 체크된 VLAN에 대해서만 아래 설정을 만들어줘. 그리고 장비 설정에서 Uplink로 지정된 인터페이스 번호를 참조해서 여기에 같이 설정해 줘야해.
+
+vlan create 133 name "A-NET-uplink" type port-mstprstp 0 
+vlan i-sid 133 20133
+vlan mlt 133 10
+vlan members 133 1/1 portmember
+
+interface Vlan 133
+vrf a-net
+ip address 192.168.133.2 255.255.255.0 
+ip vrrp version 3 
+ip vrrp address 133 192.168.133.1
+ip vrrp 133 backup-master enable
+ip vrrp 133 holddown-timer 60
+ip vrrp 133 priority 200
+ip vrrp 133 enable
+exit
+
+vlan create 233 name "B-NET-uplink" type port-mstprstp 0 
+vlan i-sid 233 20233
+vlan mlt 233 10
+vlan members 233 1/1 portmember
+interface Vlan 233
+vrf b-net
+ip address 192.168.233.2 255.255.255.0
+ip vrrp version 3 
+ip vrrp address 233 192.168.233.1
+ip vrrp 233 backup-master enable
+ip vrrp 233 holddown-timer 60
+ip vrrp 233 priority 200
+ip vrrp 233 enable
+exit
+
+
+vlan create 253 name "Shared-uplink" type port-mstprstp 0 
+vlan i-sid 253 20253
+vlan mlt 253 10
+vlan members 253 1/1 portmember
+
+interface Vlan 253  
+ip address 192.168.253.2 255.255.255.0 
+ip vrrp version 3 
+ip vrrp address 253 192.168.253.1
+ip vrrp 253 backup-master enable
+ip vrrp 253 holddown-timer 60
+ip vrrp 253 priority 200
+ip vrrp 253 enable
+exit
+
+ip route 0.0.0.0/0 192.168.253.254 weight 1
+
+router isis
+  redistribute static
+  redistribute static enable
+  exit
+
+isis apply redistribute static
+
+router vrf a-net
+ ip route 0.0.0.0/0 192.168.133.254 weight 1
+ exit
+
+router vrf b-net
+ ip route 0.0.0.0/0 192.168.233.254 weight 1
+ exit
